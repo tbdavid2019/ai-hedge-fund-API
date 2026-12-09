@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ${AI_HEDGE_FUND_IMAGE:-ai-hedge-fund-api:latest}
+    image: ${AI_HEDGE_FUND_IMAGE:-ghcr.io/tbdavid2019/ai-hedge-fund-api:latest}
     container_name: ai-hedge-fund-api
     restart: always
     ports:

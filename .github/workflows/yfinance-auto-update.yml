@@ -67,6 +67,10 @@ jobs:
         run: |
           echo "ghcr_image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-hedge-fund-api" >> "$GITHUB_OUTPUT"
 
+      - name: 🔧 Set up QEMU
+        if: steps.build_decision.outputs.should_build == 'true'
+        uses: docker/setup-qemu-action@v3
+
       - name: 🐳 Set up Docker Buildx
         if: steps.build_decision.outputs.should_build == 'true'
         uses: docker/setup-buildx-action@v3
@@ -85,6 +89,7 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
           push: true
           no-cache: ${{ steps.check_yfinance.outputs.has_update == 'true' || inputs.force_rebuild == true }}
           tags: |

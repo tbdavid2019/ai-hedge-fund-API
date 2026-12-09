@@ -8,7 +8,7 @@ if [[ "${AI_HEDGE_FUND_SKIP_GIT_PULL:-0}" != "1" ]]; then
   git pull --ff-only origin main
 fi
 
-docker compose build ai-hedge-fund-api
+docker compose pull ai-hedge-fund-api || docker compose build ai-hedge-fund-api
 
 mkdir -p "$REPO_DIR/instance"
 if [[ ! -f "$REPO_DIR/instance/backtest_runs.sqlite3" ]] && docker inspect ai-hedge-fund-api >/dev/null 2>&1; then
