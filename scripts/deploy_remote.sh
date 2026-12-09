@@ -11,14 +11,14 @@ fi
 docker compose build ai-hedge-fund-api
 
 mkdir -p "$REPO_DIR/instance"
-if [[ ! -f "$REPO_DIR/instance/backtest_runs.sqlite3" ]] && docker inspect nice_jemison >/dev/null 2>&1; then
-  legacy_db_path="$(docker exec nice_jemison python -c 'import os; print(os.path.abspath(os.getenv("BACKTEST_RUN_DB", "instance/backtest_runs.sqlite3")))')"
-  if docker exec nice_jemison test -f "$legacy_db_path"; then
-    docker stop --time 30 nice_jemison
+if [[ ! -f "$REPO_DIR/instance/backtest_runs.sqlite3" ]] && docker inspect ai-hedge-fund-api >/dev/null 2>&1; then
+  legacy_db_path="$(docker exec ai-hedge-fund-api python -c 'import os; print(os.path.abspath(os.getenv("BACKTEST_RUN_DB", "instance/backtest_runs.sqlite3")))')"
+  if docker exec ai-hedge-fund-api test -f "$legacy_db_path"; then
+    docker stop --time 30 ai-hedge-fund-api
     migration_dir="$(mktemp -d)"
-    docker cp "nice_jemison:$legacy_db_path" "$migration_dir/source.sqlite3"
-    docker cp "nice_jemison:$legacy_db_path-wal" "$migration_dir/source.sqlite3-wal" 2>/dev/null || true
-    docker cp "nice_jemison:$legacy_db_path-shm" "$migration_dir/source.sqlite3-shm" 2>/dev/null || true
+    docker cp "ai-hedge-fund-api:$legacy_db_path" "$migration_dir/source.sqlite3"
+    docker cp "ai-hedge-fund-api:$legacy_db_path-wal" "$migration_dir/source.sqlite3-wal" 2>/dev/null || true
+    docker cp "ai-hedge-fund-api:$legacy_db_path-shm" "$migration_dir/source.sqlite3-shm" 2>/dev/null || true
     python3 - "$migration_dir/source.sqlite3" "$REPO_DIR/instance/backtest_runs.sqlite3" <<'PY'
 import sqlite3
 import sys
@@ -35,23 +35,23 @@ PY
   fi
 fi
 
-if docker inspect nice_jemison >/dev/null 2>&1; then
-  compose_service="$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.service" }}' nice_jemison)"
+if docker inspect ai-hedge-fund-api >/dev/null 2>&1; then
+  compose_service="$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.service" }}' ai-hedge-fund-api)"
   if [[ "$compose_service" != "ai-hedge-fund-api" ]]; then
-    if [[ "$(docker inspect --format '{{.State.Running}}' nice_jemison)" == "true" ]]; then
-      docker stop --time 30 nice_jemison
+    if [[ "$(docker inspect --format '{{.State.Running}}' ai-hedge-fund-api)" == "true" ]]; then
+      docker stop --time 30 ai-hedge-fund-api
     fi
-    legacy_name="nice_jemison_pre_compose_$(date +%Y%m%d%H%M%S)"
-    docker rename nice_jemison "$legacy_name"
+    legacy_name="ai-hedge-fund-api_pre_compose_$(date +%Y%m%d%H%M%S)"
+    docker rename ai-hedge-fund-api "$legacy_name"
     echo "Preserved the previous unmanaged container as $legacy_name"
   fi
 fi
 
 docker compose up -d --no-build --no-deps ai-hedge-fund-api
 
-database_path="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/instance"}}{{.Source}}{{end}}{{end}}' nice_jemison)"
+database_path="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/instance"}}{{.Source}}{{end}}{{end}}' ai-hedge-fund-api)"
 [[ "$database_path" == "$REPO_DIR/instance" ]]
-database_env="$(docker inspect --format '{{range .Config.Env}}{{if eq . "BACKTEST_RUN_DB=/app/instance/backtest_runs.sqlite3"}}{{.}}{{end}}{{end}}' nice_jemison)"
+database_env="$(docker inspect --format '{{range .Config.Env}}{{if eq . "BACKTEST_RUN_DB=/app/instance/backtest_runs.sqlite3"}}{{.}}{{end}}{{end}}' ai-hedge-fund-api)"
 [[ -n "$database_env" ]]
 
 for attempt in $(seq 1 60); do

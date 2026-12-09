@@ -207,8 +207,8 @@ python webui2.py
 docker build --network=host -t ai-hedge-fund-api .
 
 # Run / restart container with volume mount for hot reloading and Watchtower label
-docker stop nice_jemison && docker rm nice_jemison
-docker run -d --name nice_jemison \
+docker stop ai-hedge-fund-api && docker rm ai-hedge-fund-api
+docker run -d --name ai-hedge-fund-api \
   --label "com.centurylinklabs.watchtower.enable=true" \
   --env-file .env \
   -v $(pwd)/src:/app/src \

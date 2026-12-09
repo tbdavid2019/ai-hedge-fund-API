@@ -16,7 +16,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${ROOT_DIR}"
 
-CONTAINER_NAME="nice_jemison"
+CONTAINER_NAME="ai-hedge-fund-api"
 IMAGE_NAME="ai-hedge-fund-api"
 DOCKER_HUB_IMAGE="tbdavid2019/ai-hedge-fund-api:latest"
 PORT="6000"

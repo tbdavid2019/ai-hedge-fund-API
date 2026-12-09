@@ -146,7 +146,7 @@ python webui2.py
 docker build --network=host -t ai-hedge-fund-api .
 
 # Run container with persistent SQLite storage and hot-reloading
-docker run -d --name nice_jemison \
+docker run -d --name ai-hedge-fund-api \
   --label "com.centurylinklabs.watchtower.enable=true" \
   --env-file .env \
   -v $(pwd)/src:/app/src \

@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
     image: ${AI_HEDGE_FUND_IMAGE:-ai-hedge-fund-api:latest}
-    container_name: nice_jemison
+    container_name: ai-hedge-fund-api
     restart: always
     ports:
       - "6000:6000"
@@ -26,13 +26,13 @@ services:
       - hedge-fund-net
 
   watchtower:
-    image: containrrr/watchtower:latest
+    image: nickfedor/watchtower:latest
     container_name: watchtower
     restart: always
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      - DOCKER_API_VERSION=1.45
+      - DOCKER_API_VERSION=1.44
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_POLL_INTERVAL=3600
       - WATCHTOWER_LABEL_ENABLE=true
