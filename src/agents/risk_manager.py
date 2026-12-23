@@ -145,6 +145,30 @@ def risk_management_agent(state: AgentState):
         )
 
         recommended_limit = sizing_result["recommended_position_dollars"]
+
+        # 3. 結合核心平台大盤宏觀 Regime 建議曝險係數 (PIT 模式下自動跳過，不污染歷史回測)
+        macro_exposure_multiplier = 1.0
+        macro_regime_label = None
+        try:
+            from tools.stockdata_client import (
+                extract_recommended_exposure,
+                get_macro_regime,
+                infer_market_for_ticker,
+            )
+            macro_payload = get_macro_regime(market=infer_market_for_ticker(ticker))
+            extracted_exp = extract_recommended_exposure(macro_payload)
+            if extracted_exp is not None:
+                macro_exposure_multiplier = extracted_exp
+                recommended_limit = recommended_limit * macro_exposure_multiplier
+            if isinstance(macro_payload, dict):
+                macro_regime_label = (
+                    macro_payload.get("regime")
+                    or macro_payload.get("market_regime")
+                    or (macro_payload.get("data", {}).get("regime") if isinstance(macro_payload.get("data"), dict) else None)
+                )
+        except Exception:
+            pass
+
         remaining_position_limit = max(0.0, recommended_limit - current_position_value)
         max_position_size = min(remaining_position_limit, available_cash)
 
@@ -162,6 +186,8 @@ def risk_management_agent(state: AgentState):
                 "volatility_regime": vol_metrics.get("current_regime"),
                 "binding_constraint": sizing_result.get("binding_constraint"),
                 "vol_scaling_factor": sizing_result.get("vol_scaling_factor"),
+                "macro_exposure_multiplier": macro_exposure_multiplier,
+                "macro_regime": macro_regime_label,
             },
             "reasoning": {
                 "portfolio_value": float(total_portfolio_value),
@@ -176,10 +202,22 @@ def risk_management_agent(state: AgentState):
                 "volatility_annualized_pct": round(ann_vol * 100, 2),
                 "risk_regime": vol_metrics.get("current_regime"),
                 "risk_constraint": sizing_result.get("binding_constraint"),
+                "macro_exposure_multiplier": macro_exposure_multiplier,
+                **({"macro_regime": macro_regime_label} if macro_regime_label else {}),
             },
         }
 
         progress.update_status("risk_management_agent", ticker, "Done")
+
+    # 4. 多檔標的時呼叫核心平台投組風險 X 光片 (PIT 模式下自動跳過)
+    if len(tickers) >= 2:
+        try:
+            from tools.stockdata_client import post_portfolio_risk_xray
+            xray = post_portfolio_risk_xray(tickers)
+            if xray:
+                state["data"]["portfolio_risk_xray"] = xray
+        except Exception:
+            pass
 
     message = HumanMessage(
         content=json.dumps(risk_analysis),

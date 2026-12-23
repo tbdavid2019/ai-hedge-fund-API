@@ -6,6 +6,16 @@
 
 ## 🚀 未發布
 
+### 🔗 接入核心量化平台 (`stockdata.david888.com`) 與 2MD 端點升級 (2026-12-23)
+- **修復 2MD 搜尋端點 ([`src/tools/url2md.py`](src/tools/url2md.py), [`.env.example`](.env.example))**：移除已下架的 `2md.aiurl.tw`，改以 `https://2md.david888.com` 為主、fallback `https://2md.glsoft.ai`，並支援 `TWOMD_PRIMARY_URL` / `TWOMD_BACKUP1_URL` 環境變數覆寫。
+- **新增輕量容錯客戶端 [`src/tools/stockdata_client.py`](src/tools/stockdata_client.py)**：內建執行緒安全 TTL 快取、連續失敗熔斷（Circuit Breaker）、超時降級與**嚴格 PIT 防線**（開啟 `pointInTime` 歷史回測時自動跳過即時快照端點，避免未來資訊洩漏）。
+- **5 大高價值資料注入對應 Agent**：
+  1. **5 大時序模型共識與一致度**（`/api/v1/predictions/alignment/{ticker}`、`/api/v1/performance/tickers/{ticker}`）→ 注入 `technical_analyst` 與 `decision_model`。
+  2. **大盤宏觀 Regime、建議曝險與 Polymarket 情緒**（`/api/v1/macro/latest`、`/api/v1/macro/investing/summary`、`/api/v1/macro/polymarket/sentiment`）→ 注入 `stanley_druckenmiller` 與 `risk_manager`（動態乘上建議曝險係數）。
+  3. **台股專屬護城河數據 & 跨市場法說會**（三大法人、券商分點、MOPS 月營收/重訊、法說會、集團股權網絡、ToBid 政府標案）→ 注入 `sentiment_agent` 與 `fundamentals_agent`。
+  4. **投組風險 X 光片與凸優化配權**（`POST /api/v1/risk/xray`、`POST /api/v1/risk/optimize-weights`）→ 多檔標的時自動注入 `risk_manager` 與 `portfolio_manager`。
+- **新增離線單元測試 [`tests/test_stockdata_client.py`](tests/test_stockdata_client.py)**：驗證 2MD 端點順序、TTL 快取、熔斷與嚴格 PIT 隔離。
+
 ### Headline Arena：委員會完整機率與可追溯提交（Issue #4）
 - 修正同步 CLI 的 `selectedAnalysts` 參數；先限定 ES→SPY、GC→GLD 與技術／情緒分析師，不再把個股財報 Agent 或未驗證資產自動納入。Persona 獨立提交暫緩。
 - 同步 `/api/analysis` 新增 `forecastChallenge`／`marketContext`，後端透過 `call_llm()` 依凍結合約、基準價、期限、中性門檻、即時合約證據與實際 `round_table[ticker]` 合成完整三分類機率，CLI 保持標準庫相依。

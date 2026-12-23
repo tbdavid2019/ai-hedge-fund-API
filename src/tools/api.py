@@ -1247,7 +1247,7 @@ def get_company_news(
     news_items = []
     seen_urls = set()
 
-    # 1. Priority 1: High-Speed 2MD Financial SERP Search (Primary: 2md.aiurl.tw, Backups: 2md.glsoft.ai, create360.ai)
+    # 1. Priority 1: High-Speed 2MD Financial SERP Search (Primary: 2md.david888.com, Fallback: 2md.glsoft.ai)
     try:
         from tools.url2md import search_web_2md
         if ".TW" in ticker.upper() or ".TWO" in ticker.upper() or ticker.isdigit():

@@ -84,12 +84,37 @@ def stanley_druckenmiller_agent(state: AgentState):
             for item in (financial_line_items or [])
         ]
 
+        # Optional live macro regime & Polymarket enrichment (auto-skipped in PIT mode)
+        macro_context = None
+        try:
+            from tools.stockdata_client import (
+                get_macro_regime,
+                get_macro_summary,
+                get_polymarket_sentiment,
+                infer_market_for_ticker,
+            )
+            market_code = infer_market_for_ticker(ticker)
+            regime = get_macro_regime(market=market_code)
+            macro_sum = get_macro_summary()
+            poly = get_polymarket_sentiment()
+            if regime or macro_sum or poly:
+                macro_context = {
+                    "source": "stockdata.david888.com",
+                    "market": market_code,
+                    **({"regime": regime} if regime else {}),
+                    **({"investing_summary": macro_sum} if macro_sum else {}),
+                    **({"polymarket_sentiment": poly} if poly else {}),
+                }
+        except Exception:
+            macro_context = None
+
         analysis_data[ticker] = {
             "market_cap": market_cap,
             "inflection_analysis": inflection_analysis,
             "risk_analysis": risk_analysis,
             "recent_metrics": serializable_metrics[:4],
             "financial_line_items": serializable_line_items[:4],
+            **({"macro_regime_context": macro_context} if macro_context else {}),
         }
 
         progress.update_status("stanley_druckenmiller_agent", ticker, "Generating Druckenmiller conviction")

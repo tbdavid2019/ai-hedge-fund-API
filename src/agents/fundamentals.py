@@ -116,6 +116,35 @@ def fundamentals_agent(state: AgentState):
             "details": (f"P/E: {pe_ratio:.2f}" if pe_ratio else "P/E: N/A") + ", " + (f"P/B: {pb_ratio:.2f}" if pb_ratio else "P/B: N/A") + ", " + (f"P/S: {ps_ratio:.2f}" if ps_ratio else "P/S: N/A"),
         }
 
+        # 5. Optional enrichment from core stockdata.david888.com (MOPS monthly revenue, earnings calls, TW qualitative moat)
+        # Automatically skipped during Point-in-Time historical backtests.
+        try:
+            from tools.stockdata_client import (
+                get_earnings_call_intel,
+                get_tw_company_qualitative,
+                get_tw_mops_summary,
+            )
+            mops_data = get_tw_mops_summary(ticker)
+            if mops_data:
+                reasoning["mops_monthly_revenue_and_catalysts"] = {
+                    "source": "stockdata.david888.com",
+                    "data": mops_data,
+                }
+            earnings_calls = get_earnings_call_intel(ticker)
+            if earnings_calls:
+                reasoning["earnings_call_schedule"] = {
+                    "source": "stockdata.david888.com",
+                    "data": earnings_calls,
+                }
+            tw_qual = get_tw_company_qualitative(ticker)
+            if tw_qual:
+                reasoning["tw_corporate_network_and_tenders"] = {
+                    "source": "stockdata.david888.com",
+                    "data": tw_qual,
+                }
+        except Exception:
+            pass
+
         progress.update_status("fundamentals_agent", ticker, "Calculating final signal")
         # Determine overall signal
         bullish_signals = signals.count("bullish")

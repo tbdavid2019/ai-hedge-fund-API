@@ -80,8 +80,28 @@ def decision_model_agent(state: AgentState):
             except Exception as pead_err:
                 logger.debug(f"[decision_model] PEAD check skipped: {pead_err}")
 
+            # 4. Optional enrichment from core stockdata.david888.com 5-model consensus (skipped in PIT mode)
+            stockdata_consensus = None
+            consensus_note = ""
+            try:
+                from tools.stockdata_client import get_prediction_alignment, get_ticker_model_performance
+                alignment = get_prediction_alignment(ticker)
+                perf = get_ticker_model_performance(ticker)
+                if alignment or perf:
+                    stockdata_consensus = {
+                        "source": "stockdata.david888.com",
+                        **({"alignment": alignment} if alignment else {}),
+                        **({"empirical_performance": perf} if perf else {}),
+                    }
+                    if isinstance(alignment, dict):
+                        verdict = alignment.get("consensus") or alignment.get("signal") or alignment.get("summary")
+                        if verdict:
+                            consensus_note = f" | StockData 5-Model Consensus: {str(verdict)[:120]}"
+            except Exception as sd_err:
+                logger.debug(f"[decision_model] StockData consensus enrichment skipped: {sd_err}")
+
             prob_str = f"Probabilities: Bullish {probabilities.get('bullish', 0.33):.1%}, Neutral {probabilities.get('neutral', 0.34):.1%}, Bearish {probabilities.get('bearish', 0.33):.1%}"
-            final_reasoning = f"{base_reasoning}\n[{prob_str}]{pead_notes}".strip()
+            final_reasoning = f"{base_reasoning}\n[{prob_str}]{pead_notes}{consensus_note}".strip()
 
             decision_analysis[ticker] = {
                 "signal": signal,
@@ -89,6 +109,7 @@ def decision_model_agent(state: AgentState):
                 "probabilities": probabilities,
                 "forecasts": forecast_cards,
                 "reasoning": final_reasoning,
+                **({"stockdata_consensus": stockdata_consensus} if stockdata_consensus else {}),
             }
             progress.update_status("decision_model_agent", ticker, "Done")
 

@@ -4,18 +4,24 @@ Provides clean Markdown conversion, live web search, and social sentiment data f
 with automatic fallback across primary and backup endpoints.
 """
 
+import os
 import logging
 import requests
 from typing import List, Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-# Endpoints priority: Primary -> Fallback 1 -> Fallback 2
-ENDPOINTS = [
-    "https://2md.aiurl.tw",
-    "https://2md.glsoft.ai",
-    "https://create360.ai",
-]
+# Endpoints priority: Primary (2md.david888.com) -> Fallback (2md.glsoft.ai)
+def _build_endpoints() -> List[str]:
+    primary = os.getenv("TWOMD_PRIMARY_URL", "https://2md.david888.com").strip().rstrip("/")
+    backup1 = os.getenv("TWOMD_BACKUP1_URL", "https://2md.glsoft.ai").strip().rstrip("/")
+    backup2 = os.getenv("TWOMD_BACKUP2_URL", "").strip().rstrip("/")
+    candidates = [u for u in (primary, backup1, backup2) if u]
+    # Deduplicate while preserving priority order
+    return list(dict.fromkeys(candidates))
+
+
+ENDPOINTS = _build_endpoints()
 
 
 def _make_request(path: str, params: Optional[Dict[str, Any]] = None, headers: Optional[Dict[str, str]] = None, timeout: int = 15) -> Optional[requests.Response]:

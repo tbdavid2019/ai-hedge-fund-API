@@ -98,6 +98,19 @@ def technical_analyst_agent(state: AgentState):
             strategy_weights,
         )
 
+        # Optional enrichment from core 888 Stock Quant Platform (skipped automatically in PIT mode)
+        foundation_consensus = None
+        try:
+            from tools.stockdata_client import get_prediction_alignment
+            alignment = get_prediction_alignment(ticker)
+            if isinstance(alignment, dict) and alignment:
+                foundation_consensus = {
+                    "source": "stockdata.david888.com",
+                    "alignment": alignment,
+                }
+        except Exception:
+            foundation_consensus = None
+
         # Generate detailed analysis report for this ticker
         technical_analysis[ticker] = {
             "signal": combined_signal["signal"],
@@ -140,7 +153,8 @@ def technical_analyst_agent(state: AgentState):
                     "liquidity_tier": amihud_metrics.get("liquidity_tier"),
                     "trailing_stop_long": atr_metrics.get("trailing_stop_long"),
                     "trailing_stop_short": atr_metrics.get("trailing_stop_short"),
-                }
+                },
+                **({"foundation_model_consensus": foundation_consensus} if foundation_consensus else {}),
             },
         }
         progress.update_status("technical_analyst_agent", ticker, "Done")

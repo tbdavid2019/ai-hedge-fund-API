@@ -34,6 +34,48 @@ def sentiment_agent(state: AgentState):
         transaction_shares = pd.Series([t.transaction_shares for t in insider_trades]).dropna()
         insider_signals = np.where(transaction_shares < 0, "bearish", "bullish").tolist()
 
+        # Taiwan-exclusive institutional & broker chip fallback/enrichment (skipped in PIT mode)
+        tw_chip_summary = None
+        tw_chip_signals = []
+        try:
+            from tools.stockdata_client import (
+                get_tw_broker_summary,
+                get_tw_institutional_flow,
+                is_taiwan_ticker,
+            )
+            if is_taiwan_ticker(ticker):
+                inst_rows = get_tw_institutional_flow(ticker, limit=5)
+                broker_sum = get_tw_broker_summary(ticker, days=20)
+                for row in inst_rows:
+                    if not isinstance(row, dict):
+                        continue
+                    net_val = (
+                        row.get("total_net")
+                        or row.get("net_buy_sell")
+                        or row.get("institutional_net")
+                    )
+                    if net_val is not None:
+                        try:
+                            f_net = float(net_val)
+                            if f_net > 0:
+                                tw_chip_signals.append("bullish")
+                            elif f_net < 0:
+                                tw_chip_signals.append("bearish")
+                        except (TypeError, ValueError):
+                            pass
+                if inst_rows or broker_sum:
+                    tw_chip_summary = {
+                        "source": "stockdata.david888.com",
+                        "institutional_days": len(inst_rows),
+                        "institutional_bullish_days": tw_chip_signals.count("bullish"),
+                        "institutional_bearish_days": tw_chip_signals.count("bearish"),
+                        **({"broker_summary": broker_sum} if broker_sum else {}),
+                    }
+                    if not insider_signals and tw_chip_signals:
+                        insider_signals = list(tw_chip_signals)
+        except Exception:
+            tw_chip_summary = None
+
         progress.update_status("sentiment_agent", ticker, "Fetching company news")
 
         # Get the company news
@@ -85,18 +127,24 @@ def sentiment_agent(state: AgentState):
         if total_weighted_signals > 0:
             confidence = round(max(bullish_signals, bearish_signals) / total_weighted_signals, 2) * 100
         
+        chip_label = "TW Institutional/Broker Chip" if tw_chip_summary and not insider_trades else "Insider Trades"
         insider_summary = f"{insider_signals.count('bullish')} buy / {insider_signals.count('bearish')} sell" if has_insiders else "No insider data"
         news_summary = f"{news_signals.count('bullish')} bullish / {news_signals.count('bearish')} bearish / {news_signals.count('neutral')} neutral" if has_news else "No news data"
         reasoning = (
-            f"News Sentiment ({len(news_signals)} items): {news_summary}; Insider Trades: {insider_summary}.\n"
-            f"【繁體中文解析】即時新聞情緒 ({len(news_signals)} 則)：{news_summary}；內部人交易：{insider_summary}，綜合評估為 {overall_signal} (信心度 {confidence}%)。"
+            f"News Sentiment ({len(news_signals)} items): {news_summary}; {chip_label}: {insider_summary}.\n"
+            f"【繁體中文解析】即時新聞情緒 ({len(news_signals)} 則)：{news_summary}；籌碼/內部人動向：{insider_summary}，綜合評估為 {overall_signal} (信心度 {confidence}%)。"
         )
 
         sentiment_analysis[ticker] = {
             "signal": overall_signal,
             "confidence": confidence,
             "reasoning": reasoning,
-            "data_coverage": {"news_count": len(news_signals), "insider_count": len(insider_signals)},
+            "data_coverage": {
+                "news_count": len(news_signals),
+                "insider_count": len(insider_signals),
+                "tw_institutional_days": len(tw_chip_signals),
+            },
+            **({"tw_chip_intelligence": tw_chip_summary} if tw_chip_summary else {}),
         }
 
         progress.update_status("sentiment_agent", ticker, "Done")

@@ -66,6 +66,22 @@ def portfolio_management_agent(state: AgentState):
                 ticker_signals[agent] = {"signal": signals[ticker]["signal"], "confidence": signals[ticker]["confidence"]}
         signals_by_ticker[ticker] = ticker_signals
 
+    # Optional multi-ticker Risk X-Ray & convex weight optimization reference from stockdata.david888.com
+    quant_portfolio_reference = None
+    if len(tickers) >= 2:
+        try:
+            from tools.stockdata_client import post_optimize_weights
+            xray = state["data"].get("portfolio_risk_xray")
+            opt_weights = post_optimize_weights(tickers)
+            if xray or opt_weights:
+                quant_portfolio_reference = {
+                    "source": "stockdata.david888.com",
+                    **({"risk_xray": xray} if xray else {}),
+                    **({"optimal_weights": opt_weights} if opt_weights else {}),
+                }
+        except Exception:
+            quant_portfolio_reference = None
+
     progress.update_status("portfolio_management_agent", None, "Making trading decisions")
 
     # Generate the trading decision
@@ -77,6 +93,7 @@ def portfolio_management_agent(state: AgentState):
         portfolio=portfolio,
         model_name=state["metadata"]["model_name"],
         model_provider=state["metadata"]["model_provider"],
+        quant_portfolio_reference=quant_portfolio_reference,
     )
 
     # Convert Pydantic models to dictionaries before storing
@@ -111,6 +128,7 @@ def generate_trading_decision(
     portfolio: dict[str, float],
     model_name: str,
     model_provider: str,
+    quant_portfolio_reference: dict | None = None,
 ) -> PortfolioManagerOutput:
     """Attempts to get a decision from the LLM with retry logic"""
     # Create the prompt template
@@ -152,6 +170,7 @@ def generate_trading_decision(
               - portfolio_positions: current positions (both long and short)
               - current_prices: current prices for each ticker
               - margin_requirement: current margin requirement for short positions
+              - quant_portfolio_reference: optional multi-ticker risk X-Ray & convex optimal weights from core quant platform
               """,
             ),
             (
@@ -171,6 +190,7 @@ def generate_trading_decision(
               Portfolio Cash Currency: {portfolio_cash_currency}
               Current Positions: {portfolio_positions}
               Current Margin Requirement: {margin_requirement}
+              Quant Portfolio Risk X-Ray & Optimal Weights Reference: {quant_portfolio_reference}
 
               Output strictly in JSON with the following structure:
               {{
@@ -202,6 +222,7 @@ def generate_trading_decision(
             "portfolio_cash_currency": portfolio.get("cash_currency", "USD"),
             "portfolio_positions": json.dumps(portfolio.get('positions', {}), indent=2),
             "margin_requirement": f"{portfolio.get('margin_requirement', 0):.2f}",
+            "quant_portfolio_reference": json.dumps(quant_portfolio_reference, indent=2) if quant_portfolio_reference else "N/A",
         }
     )
 
