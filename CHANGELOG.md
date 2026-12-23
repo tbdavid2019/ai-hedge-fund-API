@@ -16,6 +16,7 @@
   4. **投組風險 X 光片與凸優化配權**（`POST /api/v1/risk/xray`、`POST /api/v1/risk/optimize-weights`）→ 多檔標的時自動注入 `risk_manager` 與 `portfolio_manager`。
   5. **61 種 TA-Lib K 線形態＋長上影爆量（Top-Wick）**（`GET /api/v1/market/patterns/{ticker}`）→ 注入 `technical_analyst`（`strategy_signals.candlestick_patterns`）。
 - **新增離線單元測試 [`tests/test_stockdata_client.py`](tests/test_stockdata_client.py)**：驗證 2MD 端點順序、TTL 快取、熔斷、K 線形態端點與嚴格 PIT 隔離。
+- **移除已失效之 `clef.create360.ai` 與 `clef.aiurl.tw` 預設端點 ([`src/tools/jev_client.py`](src/tools/jev_client.py))**：取消硬編碼的已下線自架 Clef 預設網址，預設留空並自動跳過，僅於明確設定環境變數或 `TYPESAFE_API_KEY` 時呼叫現役端點（`https://api.typesafe.ai/v1/systemone`）。
 
 ### Headline Arena：委員會完整機率與可追溯提交（Issue #4）
 - 修正同步 CLI 的 `selectedAnalysts` 參數；先限定 ES→SPY、GC→GLD 與技術／情緒分析師，不再把個股財報 Agent 或未驗證資產自動納入。Persona 獨立提交暫緩。

@@ -16,8 +16,8 @@ import requests
 logger = logging.getLogger(__name__)
 
 # Endpoints configuration
-PRIMARY_URL = os.getenv("CLEF_PRIMARY_URL", "https://clef.create360.ai/v1/systemone")
-FALLBACK2_URL = os.getenv("CLEF_FALLBACK_URL", "https://clef.aiurl.tw/v1/systemone")
+PRIMARY_URL = os.getenv("CLEF_PRIMARY_URL", "").strip()
+FALLBACK2_URL = os.getenv("CLEF_FALLBACK_URL", "").strip()
 FALLBACK3_URL = os.getenv("TYPESAFE_OFFICIAL_URL", "https://api.typesafe.ai/v1/systemone")
 
 _DIRECTIONS = ("bullish", "bearish", "neutral")
@@ -198,10 +198,11 @@ def call_systemone_with_failover(
     Tier 2: Fallback 2 Clef-Flash-Q4 (https://clef.aiurl.tw/v1/systemone)
     Tier 3: Fallback 3 TypeSafe Official (https://api.typesafe.ai/v1/systemone with TYPESAFE_API_KEY)
     """
-    tiers = [
-        ("Tier-1 Primary (Clef-Flash)", PRIMARY_URL, "clef-flash", None, max(timeout, 8.0)),
-        ("Tier-2 Fallback (Clef-Flash-Q4)", FALLBACK2_URL, "clef-flash", None, max(timeout, 35.0)),
-    ]
+    tiers = []
+    if PRIMARY_URL:
+        tiers.append(("Tier-1 Primary (Clef-Flash)", PRIMARY_URL, "clef-flash", None, max(timeout, 8.0)))
+    if FALLBACK2_URL:
+        tiers.append(("Tier-2 Fallback (Clef-Flash-Q4)", FALLBACK2_URL, "clef-flash", None, max(timeout, 35.0)))
 
     official_key = os.getenv("TYPESAFE_API_KEY")
     if official_key:
