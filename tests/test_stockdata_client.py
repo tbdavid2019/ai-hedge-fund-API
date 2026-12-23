@@ -67,6 +67,20 @@ class TestStockdataClient(unittest.TestCase):
             # Should stop hammering upstream once threshold (3) is reached
             self.assertEqual(mock_req.call_count, sd.CIRCUIT_FAILURE_THRESHOLD)
 
+    def test_candlestick_patterns_endpoint(self):
+        resp_ok = MagicMock(status_code=200)
+        resp_ok.json.return_value = {
+            "success": True,
+            "available": True,
+            "engine": "ta-lib",
+            "summary": {"bias": "bearish", "top_wick_count": 1},
+            "recent_events": [{"pattern_code": "TOP_WICK_VOLUME", "direction": "bearish"}],
+        }
+        with patch("tools.stockdata_client.requests.request", return_value=resp_ok):
+            out = sd.get_candlestick_patterns("2330")
+            self.assertIsNotNone(out)
+            self.assertEqual(out["summary"]["top_wick_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

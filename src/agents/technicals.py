@@ -100,16 +100,26 @@ def technical_analyst_agent(state: AgentState):
 
         # Optional enrichment from core 888 Stock Quant Platform (skipped automatically in PIT mode)
         foundation_consensus = None
+        candlestick_patterns = None
         try:
-            from tools.stockdata_client import get_prediction_alignment
+            from tools.stockdata_client import get_candlestick_patterns, get_prediction_alignment
             alignment = get_prediction_alignment(ticker)
             if isinstance(alignment, dict) and alignment:
                 foundation_consensus = {
                     "source": "stockdata.david888.com",
                     "alignment": alignment,
                 }
+            patterns_payload = get_candlestick_patterns(ticker, lookback_bars=60, recent_window=5)
+            if isinstance(patterns_payload, dict):
+                candlestick_patterns = {
+                    "source": "stockdata.david888.com",
+                    "engine": patterns_payload.get("engine"),
+                    "summary": patterns_payload.get("summary"),
+                    "recent_events": (patterns_payload.get("recent_events") or [])[:10],
+                }
         except Exception:
             foundation_consensus = None
+            candlestick_patterns = None
 
         # Generate detailed analysis report for this ticker
         technical_analysis[ticker] = {
@@ -155,6 +165,7 @@ def technical_analyst_agent(state: AgentState):
                     "trailing_stop_short": atr_metrics.get("trailing_stop_short"),
                 },
                 **({"foundation_model_consensus": foundation_consensus} if foundation_consensus else {}),
+                **({"candlestick_patterns": candlestick_patterns} if candlestick_patterns else {}),
             },
         }
         progress.update_status("technical_analyst_agent", ticker, "Done")

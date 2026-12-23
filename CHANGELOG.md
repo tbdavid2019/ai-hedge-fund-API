@@ -14,7 +14,8 @@
   2. **大盤宏觀 Regime、建議曝險與 Polymarket 情緒**（`/api/v1/macro/latest`、`/api/v1/macro/investing/summary`、`/api/v1/macro/polymarket/sentiment`）→ 注入 `stanley_druckenmiller` 與 `risk_manager`（動態乘上建議曝險係數）。
   3. **台股專屬護城河數據 & 跨市場法說會**（三大法人、券商分點、MOPS 月營收/重訊、法說會、集團股權網絡、ToBid 政府標案）→ 注入 `sentiment_agent` 與 `fundamentals_agent`。
   4. **投組風險 X 光片與凸優化配權**（`POST /api/v1/risk/xray`、`POST /api/v1/risk/optimize-weights`）→ 多檔標的時自動注入 `risk_manager` 與 `portfolio_manager`。
-- **新增離線單元測試 [`tests/test_stockdata_client.py`](tests/test_stockdata_client.py)**：驗證 2MD 端點順序、TTL 快取、熔斷與嚴格 PIT 隔離。
+  5. **61 種 TA-Lib K 線形態＋長上影爆量（Top-Wick）**（`GET /api/v1/market/patterns/{ticker}`）→ 注入 `technical_analyst`（`strategy_signals.candlestick_patterns`）。
+- **新增離線單元測試 [`tests/test_stockdata_client.py`](tests/test_stockdata_client.py)**：驗證 2MD 端點順序、TTL 快取、熔斷、K 線形態端點與嚴格 PIT 隔離。
 
 ### Headline Arena：委員會完整機率與可追溯提交（Issue #4）
 - 修正同步 CLI 的 `selectedAnalysts` 參數；先限定 ES→SPY、GC→GLD 與技術／情緒分析師，不再把個股財報 Agent 或未驗證資產自動納入。Persona 獨立提交暫緩。

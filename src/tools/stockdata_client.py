@@ -256,6 +256,30 @@ def get_ticker_model_performance(ticker: str, window: str = "30d") -> dict[str, 
     return data if isinstance(data, dict) else None
 
 
+def get_candlestick_patterns(
+    ticker: str,
+    *,
+    lookback_bars: int = 60,
+    recent_window: int = 5,
+    include_top_wick: bool = True,
+) -> dict[str, Any] | None:
+    """Fetch 61 TA-Lib candlestick patterns + Top-Wick volume surge (/api/v1/market/patterns/{ticker})."""
+    norm = normalize_ticker_for_stockdata(ticker)
+    if not norm:
+        return None
+    data = _request_json(
+        "GET",
+        f"/api/v1/market/patterns/{quote(norm, safe='')}",
+        params={
+            "lookback_bars": lookback_bars,
+            "recent_window": recent_window,
+            "include_top_wick": str(include_top_wick).lower(),
+        },
+        ttl=900.0,
+    )
+    return data if isinstance(data, dict) and data.get("available") else None
+
+
 # ==============================================================================
 # 2. Macro Regime, Suggested Exposure & Prediction Market Sentiment
 # ==============================================================================
