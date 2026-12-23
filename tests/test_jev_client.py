@@ -71,6 +71,8 @@ class TestJevClient(unittest.TestCase):
         self.assertEqual(res["signal"], "neutral")
         self.assertEqual(res["confidence"], 50.0)
 
+    @patch("tools.jev_client.FALLBACK2_URL", "https://mock-fallback2.local/v1/systemone")
+    @patch("tools.jev_client.PRIMARY_URL", "https://mock-primary.local/v1/systemone")
     @patch("tools.jev_client.requests.post")
     def test_call_failover_to_fallback2(self, mock_post):
         # First call fails, second call succeeds
@@ -103,6 +105,10 @@ class TestJevClient(unittest.TestCase):
         self.assertEqual(res["confidence"], 87.5)
         self.assertEqual(res["provider_tier"], "Tier-2 Fallback (Clef-Flash-Q4)")
         self.assertEqual(mock_post.call_count, 2)
+
+    def test_dead_selfhosted_clef_not_hardcoded(self):
+        self.assertNotIn("create360.ai", PRIMARY_URL)
+        self.assertNotIn("clef.aiurl.tw", FALLBACK2_URL)
 
 
 if __name__ == "__main__":

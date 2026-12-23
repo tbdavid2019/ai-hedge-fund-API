@@ -51,23 +51,22 @@ An institutional-grade, multi-agent financial quantitative research and investme
    - Identifies structural fundamental inflections (rate-of-change / 2nd derivative in revenue and gross/operating margins).
    - Evaluates PEG vs forward trajectory to capture highly asymmetric risk/reward setups with strict downside protection.
 3. ⚡ **TypeSafe Jev / Clef-Flash SystemOne Fast Evaluation Engine**:
-   - Ultra-fast structured evaluation (<200ms) with 3-tier resilient failover:
-     - **Primary Tier-1**: Self-hosted Clef-Flash (`https://clef.create360.ai/v1/systemone`)
-     - **Fallback Tier-2**: Self-hosted Clef-Flash-Q4 (`https://clef.aiurl.tw/v1/systemone`)
-     - **Fallback Tier-3**: TypeSafe Official Service (`https://api.typesafe.ai/v1/systemone`)
+   - Ultra-fast structured evaluation (<200ms) with resilient failover (`TYPESAFE_BASE_URL` / `CLEF_API_BASE_URL` optional override, defaulting cleanly to official `https://api.typesafe.ai/v1/systemone` when configured).
 4. 🌐 **Live Multi-Node 2md News Search**:
-   - Automated real-time sentiment analysis via `2md.aiurl.tw`, `2md.glsoft.ai`, and `create360.ai`.
+   - Automated real-time sentiment analysis via `2md.david888.com` (primary) and `2md.glsoft.ai` (fallback).
    - Eliminates knowledge cutoffs and provides instant global coverage for US, Taiwan (`.TW`), Hong Kong (`.HK`), and European equities.
-5. 🛡️ **Point-in-Time (PIT) Data & Resumable Backtest Grid (`POST /api/backtest/grid`)**:
+5. 🔗 **Core Quant Enrichment via `stockdata.david888.com` (`src/tools/stockdata_client.py`)**:
+   - TTL-cached, circuit-broken, strict-PIT-isolated integration feeding 5 foundation model alignments, Macro Regime & suggested exposure, Taiwan institutional/MOPS/ToBid moats, portfolio Risk X-Ray / ADMM weights, and **61 TA-Lib candlestick patterns + Top-Wick volume spikes** (`/api/v1/market/patterns/{ticker}`).
+6. 🛡️ **Point-in-Time (PIT) Data & Resumable Backtest Grid (`POST /api/backtest/grid`)**:
    - Strict availability timestamps prevent lookahead bias; SEC acceptance times plus safety buffers are tracked.
    - SQLite-backed state machine supports resuming synchronous multi-ticker date grids (`/api/backtest/runs/{run_id}`).
-6. 📈 **Quantitative Risk & Portfolio Management**:
+7. 📈 **Quantitative Risk & Portfolio Management**:
    - Computes 95%/99% VaR, CVaR Expected Shortfall, volatility regime compression, and ATR trailing stops.
    - Automatically sizes portfolio allocations across cash and equity holdings.
-7. 🏟️ **Headline Arena Committee Forecast Pilot (`scripts/sync_headline_arena.py`)**:
+8. 🏟️ **Headline Arena Committee Forecast Pilot (`scripts/sync_headline_arena.py`)**:
    - ES/GC committee pilot for [Headline Arena](https://headlinearena.com) ([Issue #4](https://github.com/tbdavid2019/ai-hedge-fund-API/issues/4)); backend synthesis conditions full bearish/neutral/bullish probabilities on each frozen challenge and market context.
    - CLI uses the standard library; technical and sentiment analysts provide proxy research, not settlement prices. Confirmed opening baselines, fresh quotes for the frozen contract, completed human claim, and local duplicate protection are required for submission. Persona competition and other assets are deferred; no claim of proven predictive skill.
-8. ⚡ **Independent Algorithmic Decision Model Agent (`decision_model`)**:
+9. ⚡ **Independent Algorithmic Decision Model Agent (`decision_model`)**:
    - Packaged as an independent quantitative analyst agent powered by TypeSafe JEV / Clef-Flash SystemOne.
    - Generates calibrated $T+1 \sim T+3$ directional probability distributions (`bullish`, `neutral`, `bearish`) and incorporates PEAD earnings drift.
    - Built with high-availability fail-safe resilience: if remote inference services are unreachable, it automatically gracefully falls back to quantitative statistical momentum without blocking the hedge fund pipeline.
@@ -201,22 +200,21 @@ AI_HEDGE_FUND_IMAGE=ghcr.io/tbdavid2019/ai-hedge-fund-api:latest docker compose 
    - 專注尋找營收與營業利益率的「二階正向拐點（Rate-of-Change Inflection）」。
    - 鎖定市場預期落差與低 PEG 比率，捕捉具備向上非對稱盈虧比（Asymmetry）的投資機會，嚴密防範下行風險。
 3. ⚡ **TypeSafe Jev / Clef-Flash SystemOne 極速決策引擎**：
-   - <200ms 極速結構化推理輸出，提供三層無縫容災降級：
-     - **第 1 層 (Primary)**：自建 Clef-Flash (`https://clef.create360.ai/v1/systemone`)
-     - **第 2 層 (Fallback)**：自建備援 Clef-Flash-Q4 (`https://clef.aiurl.tw/v1/systemone`)
-     - **第 3 層 (Fallback)**：TypeSafe 官方 Jev 服務 (`https://api.typesafe.ai/v1/systemone`)
+   - <200ms 極速結構化推理輸出，移除已下線自架預設網域，改為可選環境變數覆寫並統一對接官方 `https://api.typesafe.ai/v1/systemone` 端點。
 4. 🌐 **整合 2md 系列多節點即時聯網搜尋**：
-   - 自動透過 `2md.aiurl.tw`、`2md.glsoft.ai` 與 `create360.ai` 抓取全球即時新聞與社群聲量。
+   - 全面切換為 `2md.david888.com`（主力）＋ `2md.glsoft.ai`（備援）抓取全球即時新聞與社群聲量，徹底移除已失效舊節點。
    - 徹底消除靜態大模型知識盲區，完整支援台股（`2330.TW`）、港股（`0700.HK`）與全球非美資產。
-5. 🛡️ **嚴格 Point-in-Time (PIT) 歷史資料點檢驗與可續跑回測**：
+5. 🔗 **核心量化平台深度增強 (`src/tools/stockdata_client.py`)**：
+   - 以 TTL 快取、連續失敗熔斷與嚴格 PIT 隔離對接 `stockdata.david888.com`，自動將 5 大時序模型共識、宏觀曝險建議、台股三大法人／法說／ToBid 護城河、投組風險 X 光片與 **TA-Lib 61 種 K 線形態＋長上影爆量** 注入對應投資大師 Agent。
+6. 🛡️ **嚴格 Point-in-Time (PIT) 歷史資料點檢驗與可續跑回測**：
    - 精確依據 SEC EDGAR 接收時間與公開可用時間截止，根除未來資訊偏差（Lookahead Bias）。
    - 具備 SQLite 支援之批次同步日期網格回測（`/api/backtest/grid`），支援同配置中斷續跑。
-6. 📊 **機構級量化風險管理（CVaR & 波動率制度）**：
+7. 📊 **機構級量化風險管理（CVaR & 波動率制度）**：
    - 動態計算 95%/99% VaR、CVaR 預期虧損率、Amihud 流動性指標、歷史波動率壓縮制度與 ATR 動態追蹤停損。
-7. 🏟️ **Headline Arena 委員會宏觀預測試驗 (`scripts/sync_headline_arena.py`)**：
+8. 🏟️ **Headline Arena 委員會宏觀預測試驗 (`scripts/sync_headline_arena.py`)**：
    - [Headline Arena](https://headlinearena.com) 的 ES／GC 委員會試驗（[Issue #4](https://github.com/tbdavid2019/ai-hedge-fund-API/issues/4)）：後端依每題凍結的合約、期限、基準價與結算門檻合成完整三分類機率。
    - CLI 維持標準庫相依；僅選技術面與情緒面，SPY／GLD 作研究代理，不作期貨結算價。基準價確認、合約即時報價、人工認領與提交去重均通過後才送出；個別 Persona 與其他資產暫緩，尚未宣稱具備預測增益。
-8. ⚡ **獨立量化演算法決策模型 (`decision_model`)**：
+9. ⚡ **獨立量化演算法決策模型 (`decision_model`)**：
    - 將 TypeSafe JEV / Clef-Flash SystemOne 快速推理與短線方向機率預測封裝為獨立分析師 Agent。
    - 直接輸出 $T+1 \sim T+3$ 方向多分類機率向量（看漲、平盤、看跌）與 PEAD 盈餘驚喜漂移信號。
    - 具備強韌高可用降級保證（Fail-Safe）：若外部決策服務全部離線，自動無縫降級為純統計動能基線，絕不中斷避險基金整體流程。
